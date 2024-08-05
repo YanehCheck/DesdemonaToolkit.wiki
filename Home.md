@@ -237,11 +237,13 @@ Operations are defined per property type. For exmaple `Tags` property only suppo
 
 ## Null
 
-All types apart from list or enums can be checked for `null`. For enums, use the "Unknown" value.  
+All types apart from list or enums can be checked for `null`. For enums, use the "Unknown" value for similar result.  
 
 Null represents missing, unknown or not applicable value. For example Crew skins have `PriceVbucks` set to `null`, because they cost USD.  
 
-No matter the type, only valid operators with `null` are `==` equals and `!=` not equals.  
+No matter the type, only valid operators with `null` are `==` equals and `!=` not equals. 
+
+**If property is null, all conditions apart from null-check are evaluated as false!**
 
 ```
 PriceVbucks==null && Description==null
