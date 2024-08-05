@@ -1,4 +1,4 @@
-# Custom filters in Dtkf (upcoming experimental 0.1.0 feature)
+# Custom filters in Dtkf
 Users are able to write their own filters using a custom light-weight filter language Dtkf.  
 Dtkf code is structed as numerous conditions in DNF form.  
   
