@@ -250,7 +250,7 @@ PriceVbucks==null && Description==null
 
 ## Multi-apply
 Writing each condition separately can be cumbersome. You can use multi-apply syntax sugar for an easier time.  
-Consider following equal filters.
+Consider the two following and functionally equal filters.
 ```
 Season=="c1s1" && Rarity=Legendary 
 ||
@@ -263,7 +263,7 @@ Season=="c1s4" && Rarity=Legendary
 ```
 Season*==["c1s1", "c1s2", "c1s3", "c1s4"]  && Rarity=Legendary 
 ```
-We have just listed multiple possible values in condition and also appended multi-operator after the property name.  
+All we need to do is list multiple possible values in condition and also appended multi-operator after the property name.  
 The multi-operator `*` in question means ANY. It compares `Season` property with each value and succeeds if ANY of them succeed.  
 ```
 [Property] [Multi-operator] [Operator] [List of Values] 
@@ -287,3 +287,47 @@ Season !* { ["c1", "c2"]
 # Has both Styles and Reactive tags:
 Tag @ { [Styles, Reactive]
 ```
+
+## Optimizations
+Bigger filters can get quite slow. Thankfully, you are able to get them to run even multiple times faster thanks to [short-circuit evaluation](https://en.wikipedia.org/wiki/Short-circuit_evaluation).  
+
+### Short-circuit and likeliness
+
+In short, short-circuit evaluation is based around finishing the filtering as soon as we can. Consider following example:  
+```
+Name=="Black Knight" && Rarity=Legendary && Season="c1s2"
+```
+Any item that is not named "Black Knight" will be rejected by the filter right after the first condition. There is no point in checking further, because all the conditions need to satisfied anyway. 
+
+Similarly:
+```
+Rarity=Legendary && Source=BattlePass
+||
+Name=="Black Knight"
+```
+Any item that is Legendary and from BattlePass will be accepted by the filter right after the first clause, because all it takes to be accepted is one satisfied clause.
+
+We want the clauses ordered from most likely to succeed to least likely to succeed, so the filter can exit as soon as it can. Similarly, all conditions in one clause should be ordered from the least likely to succeed to the most likely to succeed, so we can continue to another clause as soon as possible. 
+
+#### Example
+
+Consider following filter:  
+
+```
+Name=="Black Night"
+||
+Source==Shop && Name{"Slurp"
+||
+Season*{["c3", "c4"] && Tags{Styles
+```
+After applying the rules above, the optimized version will look like this.
+```
+Tags{Styles && Season*{["c3", "c4"]  # Switch and top; having styles condition is more specific (1500 vs 3000); and the whole clause is most likely to succeed for a random item from all three
+||
+Name{"Slurp" && Source==Shop         # Switch, Slurp in name condition is much more specific
+||
+Name=="Black Night"                  # Bottom, succeeds only on ONE skin
+```
+
+You should also consider:
+- The cost of different operations. String operations are generally the most expensive, worst offender probably being checking for a character in name (`Name{"a"`).
