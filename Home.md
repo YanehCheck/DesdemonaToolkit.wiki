@@ -25,8 +25,8 @@ The only exception are headers, which are denoted by three consecutive `#` chara
 |Name|Anything|Untitled Filter|Displayed name of the filter|
 |Description|Anything|||
 |Author|Anything|Unknown||
-|Optimization|0,1,2|0|Level of optimizations done by the interpretter. 0 => None. 1 => Reordering of conditions. 2 => Changing conditions|
-
+|Optimization|0,1,2|0|Level of optimizations done by the interpreter. 0 => None. 1 => Reordering 2 => Advanced.|
+|Strict|true,false|true|See relaxed mode section below|
 ## Conditions
 
 The simplest working filter looks can be just one condition in following form. Possible values and constraint are discussed below.  
@@ -333,3 +333,10 @@ Name=="Black Night"                  # Bottom, succeeds only on ONE skin
 
 You should also consider:
 - The cost of different operations. String operations are generally the most expensive, worst offender probably being checking for a character in name (`Name{"a"`).
+
+## Relaxed mode
+Setting header `Strict` to `false` will allow relaxed mode parsing, which tries to fix common mistakes in the filter on its own.  
+**Please note that backwards compatibility of this mode is not guaranteed!**  
+- `=` is equal to `==`  
+- Allows trailing `,` in lists
+- Implied `*` multi-apply operator
