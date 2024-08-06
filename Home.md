@@ -1,6 +1,7 @@
-# Custom filters in Dtkf
-Users are able to write their own filters using a custom light-weight filter language Dtkf.  
-Dtkf code is structed as numerous conditions in DNF form.  
+# Custom filters
+Users are able to write their own filters using a custom light-weight filter language Dtkf. The application provides multiple pre-written custom filters serve as example.
+
+Custom filters are placed in `<App>/data/filters` directory under the `*.dtkf` extension and automatically loaded on start-up. The directory is also accessible from the Home screen.
   
 ```
 ### Name=Example filter
@@ -29,7 +30,7 @@ The only exception are headers, which are denoted by three consecutive `#` chara
 |Strict|true,false|true|See relaxed mode section below|
 ## Conditions
 
-The simplest working filter looks can be just one condition in following form. Possible values and constraint are discussed below.  
+The simplest working filter can be just one condition in the following form. Possible values and constraint are discussed below.  
 `Property Operator Value`  
 Conditions can be chained using the logical AND (`&&`) and logical OR (`||`) operators. The AND operator has higher precedence than the OR operator, so filters can only be written in DNF form (the OR of ANDs) for now.
 The recommended syntax is showcased in the first example - e.g. one clause per line, separated by OR operator on its own line.
@@ -154,7 +155,7 @@ The following item properties are supported. [See this JSON for example of value
 Only values of same type may be used with properties. This however does not apply to `Styles` and `Tags` properties, they still only support basic 'String' and 'ItemTag' values. The only difference is the defined operations.
 
 ## Operations
-Operations are defined per property type. For exmaple `Tags` property only supports operators defined for `ItemTag[]` type.
+Operations are defined per property type. For example `Tags` property only supports operators defined for `ItemTag[]` type.
 <details>
 <summary>String</summary>
 <br>
@@ -237,13 +238,9 @@ Operations are defined per property type. For exmaple `Tags` property only suppo
 
 ## Null
 
-All types apart from list or enums can be checked for `null`. For enums, use the "Unknown" value for similar result.  
+All types apart from list or enums can be checked for `null`. For enums, use the "Unknown" value for similar result. Null represents missing, unknown or not applicable value. For example Crew skins have `PriceVbucks` set to `null`, because they cost USD.  
 
-Null represents missing, unknown or not applicable value. For example Crew skins have `PriceVbucks` set to `null`, because they cost USD.  
-
-No matter the type, only valid operators with `null` are `==` equals and `!=` not equals. 
-
-**If property is null, all conditions apart from null-check are evaluated as false!**
+Only valid operators with `null` parameter are `==` equals and `!=` not equals. If property itself is null, all operations apart from null-check are  always evaluated as false!
 
 ```
 PriceVbucks==null && Description==null
@@ -265,8 +262,8 @@ Season=="c1s4" && Rarity=Legendary
 ```
 Season*==["c1s1", "c1s2", "c1s3", "c1s4"]  && Rarity=Legendary 
 ```
-All we need to do is list multiple possible values in condition and also appended multi-operator after the property name.  
-The multi-operator `*` in question means ANY. It compares `Season` property with each value and succeeds if ANY of them succeed.  
+All you need to do is list multiple possible values in the condition and insert a multi-operator after the property name.  
+The multi-operator `*` in example above means ANY. Specifically, it compares `Season` property with each value and succeeds if ANY of them succeed.  
 ```
 [Property] [Multi-operator] [Operator] [List of Values] 
 ```
@@ -276,7 +273,7 @@ Supported multi-operators are:
 |*|Any|
 |!*|None (Not any)|
 |@|All|
-|!@|Some (Not all)|
+|!@|Not all|
 
 Here are some more examples:
 
@@ -288,6 +285,11 @@ Season !* { ["c1", "c2"]
 ```
 # Has both Styles and Reactive tags:
 Tag @ { [Styles, Reactive]
+```
+
+```
+# Exclude outfits that are BOTH reactive and have styles
+Tag !@ { [Styles, Reactive]
 ```
 
 ## Optimizations
@@ -307,9 +309,9 @@ Rarity=Legendary && Source=BattlePass
 ||
 Name=="Black Knight"
 ```
-Any item that is Legendary and from BattlePass will be accepted by the filter right after the first clause, because all it takes to be accepted is one satisfied clause.
+Any item that is Legendary and from BattlePass will be accepted by the filter right after the first clause, because all it takes to be accepted is just one satisfied clause.
 
-We want the clauses ordered from most likely to succeed to least likely to succeed, so the filter can exit as soon as it can. Similarly, all conditions in one clause should be ordered from the least likely to succeed to the most likely to succeed, so we can continue to another clause as soon as possible. 
+That means we want clauses ordered from most likely to succeed to least likely to succeed, so the filter can exit as soon as it can. Similarly, all conditions in one clause should be ordered from the least likely to succeed to the most likely to succeed, so we can continue to another clause as soon as possible if we can't satisfy all the conditions. 
 
 #### Example
 
@@ -324,15 +326,16 @@ Season*{["c3", "c4"] && Tags{Styles
 ```
 After applying the rules above, the optimized version will look like this.
 ```
-Tags{Styles && Season*{["c3", "c4"]  # Switch and top; having styles condition is more specific (1500 vs 3000); and the whole clause is most likely to succeed for a random item from all three
+Tags{Styles && Season*{["c3", "c4"]  # Switch and top; having styles condition is more specific than being from c3/c4 (1500 vs 3000); and the whole clause is most likely to succeed for a random item from all the clauses
 ||
-Name{"Slurp" && Source==Shop         # Switch, Slurp in name condition is much more specific
+Name{"Slurp" && Source==Shop         # Switch, Slurp in name condition is much more specific than being from the shop
 ||
 Name=="Black Night"                  # Bottom, succeeds only on ONE skin
 ```
 
-You should also consider:
-- The cost of different operations. String operations are generally the most expensive, worst offender probably being checking for a character in name (`Name{"a"`).
+If your filter is somehow still slow, you should also consider:
+- The cost of different operations. String operations are generally the most expensive, worst offender probably being checking for a character (`Description{"a"`).
+- Not only the number of total items in short-circuit, but how likely are people to have them.
 
 ## Relaxed mode
 Setting header `Strict` to `false` will allow relaxed mode parsing, which tries to fix common mistakes in the filter on its own.  
