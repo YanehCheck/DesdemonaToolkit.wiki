@@ -1,4 +1,3 @@
-# FAQ
 ## Item data fetch doesn't work.
 Be patient. If you are fetching data from Fortnite.GG it can take up to a few minutes and there is currently not progress bar present. You can also fetch data from Stable which is much faster, but the item data may be a bit older.
 
