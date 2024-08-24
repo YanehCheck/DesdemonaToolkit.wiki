@@ -14,7 +14,7 @@ PriceUsd > 20.00
 Tags{Enlightened
 ```
 
-## Whitespace, comment and headers
+## Whitespace, comment, headers and clause headers
 Comments are denoted by `#` character. All following text before the next new line character will not be evaluated.
 The only exception are headers, which are denoted by three consecutive `#` characters and provide metadata about the filter itself. They must appear before any other semantically significant construct. All other whitespace is insignificant.
 
@@ -28,6 +28,12 @@ The only exception are headers, which are denoted by three consecutive `#` chara
 |Author|Anything|Unknown||
 |Optimization|0,1,2|0|Level of optimizations done by the interpreter. 0 => None. 1 => Reordering 2 => Advanced.|
 |Strict|true,false|true|See relaxed mode section below|
+
+From version 0.1.4, clause headers are also supported. They are syntactically identical, but appear before a clause (specifically after logical OR (`||`) operator or normal headers).
+|Name|Value|Default|Note|
+|----|------|-------|-----------|
+|Remark|Anything||Adds text to items captured by this clause. Useful for signifying styles.|
+
 ## Conditions
 
 The simplest working filter can be just one condition in the following form. Possible values and constraint are discussed below.  
@@ -81,6 +87,8 @@ McLaren
 Nissan  
 Tesla  
 Lamborghini  
+AlanWalker
+Bmw
 </details>
 <details>
 <summary>ItemType</summary>
@@ -148,11 +156,14 @@ The following item properties are supported. [See this JSON for example of value
 |Type|ItemType||
 |Set|String||
 |Release|Date||
-|LastSeend|Date||
-|Styles|string[]| Unsupported as of now, always lists out all the styles!|
-|Tags|ItemTag[]|
+|LastSeen|Date||
+|Styles|string[]|This is ONLY a list of all style names!|
+|OwnedStylesRaw|string[]|Owned styles in channel:name format. See [Styles](#Styles).|
+|Tags|ItemTag[]||
 
-Only values of same type may be used with properties. This however does not apply to `Styles` and `Tags` properties, they still only support basic 'String' and 'ItemTag' values. The only difference is the defined operations.
+Only values of same type may be used with properties. If property is an array `Type[]` it supports values of `Type` and also `Int` values for count operators. 
+
+Please be aware of confusion around array properties and [Multi-apply](#Multi-apply) discussed below. They are unrelated concepts. Only thing that property being an array property changes is the defined operations, multi-apply still works identically as with normal properties.
 
 ## Operations
 Operations are defined per property type. For example `Tags` property only supports operators defined for `ItemTag[]` type.
@@ -228,11 +239,17 @@ Operations are defined per property type. For example `Tags` property only suppo
 </table>
 </details>
 <details>
-<summary>Any[]</summary>
+<summary>Any []</summary>
 <br>
 <table>
 <tr><td style="text-align: center;">{</td><td>Contains</td></tr>
 <tr><td style="text-align: center;">!{</td><td>Not contains</td></tr>
+<tr><td style="text-align: center;">?==</td><td>Number of elements equal</td></tr>
+<tr><td style="text-align: center;">?!=</td><td>Number of elements not equal</td></tr>
+<tr><td style="text-align: center;">?></td><td>Number of elements greater than</td></tr>
+<tr><td style="text-align: center;">?>={</td><td>Number of elements greater or equal</td></tr>
+<tr><td style="text-align: center;">?<</td><td>Number of elements less than</td></tr>
+<tr><td style="text-align: center;">?<=</td><td>Number of elements less than or equal</td></tr>
 </table>
 </details>
 
@@ -246,6 +263,57 @@ Only valid operators with `null` parameter are `==` equals and `!=` not equals. 
 PriceVbucks==null && Description==null
 ```
 
+## Styles
+
+From version 0.1.4, full support for styles is available, although the current implementation is a bit more technical.
+
+Users are able to check for styles by using the `OwnedStylesRaw` property. This is especially useful with the `Remark` clause header, which adds text to output (e.g. image export). The property in most cases contains only styles that are locked at some point in the must be unlocked, but that's always not the case.
+
+```
+# Drift with max stage style.
+###Remark=Maxed
+Type==Outfit && Name=="Drift" && OwnedStylesRaw{"Progressive:Stage5"
+
+|| # You can also add clause which captures the same item, this time without styles and remark
+Type==Outfit && Name=="Drift"
+```
+
+The style value is in format of `variant_channel:variant_name`. Currently only way to get these is from the game files, Epic Games API or some light trial and error. To give a very light overview:
+
+`variant_channel` represents a group of some mutually exclusive style options. `variant_name` is the specific option. 
+
+Here is a illustration on the outfit [MEGALO DON](https://fortnite.gg/cosmetics?id=12401):
+```
+
+Progressive:   // Style
+Stage1         // MEGALO DON
+Stage2         // NITRO FUSION MEGALO DON
+
+Material:      // Color
+Mat1           // MEGALO DON
+Mat2           // OASIS MEGALO DON
+
+Emissive:      // Super level
+Emissive2      // COLD FUSION MEGALO DON
+Emissive3      // NEON HAZARD MEGALO DON
+Emissive4      // DIGITAL GHOST MEGALO DON
+```
+
+Here are some common pairs, the first five should cover most of the interesting stuff. The descriptions are the general rules, but it wouldn't be Epic Games if it wasn't all over the place anyway.
+
+- Progressive:Stage(X) - Normal unlockable styles, early super styles
+- Material:Mat(X) - Normal unlockable styles, newer super styles
+- Parts:Stage(X) - Accessories, some super styles
+- Emissive:Emmissive(X) - Lights, some super styles
+- Particle:Particle(X) - Particles, some super styles
+- Vehicle.Painted:Vehicle.Painted.(NameOfTheColorOrNone) - Color for most car stuff
+- Vehicle.Tier:Vehicle.Tier.Tier(X) - Styles for cars
+- Corruption:Mat(X)
+- Hair:Color.(XXX)
+- Pattern:Mat(X)
+- JerseyColor:Color.(XXX)
+- ClothingColor:Color.(XXX)
+- Numeric:Color.(XXX)
 
 ## Multi-apply
 Writing each condition separately can be cumbersome. You can use multi-apply syntax sugar for an easier time.  
@@ -335,7 +403,7 @@ Name=="Black Night"                  # Bottom, succeeds only on ONE skin
 
 If your filter is somehow still slow, you should also consider:
 - The cost of different operations. String operations are generally the most expensive, worst offender probably being checking for a character (`Description{"a"`).
-- Not only the number of total items in short-circuit, but how likely are people to have them.
+- Not only the number of total items in short-circuit, but how likely are people to have the specific item.
 
 ## Relaxed mode
 Setting header `Strict` to `false` will allow relaxed mode parsing, which tries to fix common mistakes in the filter on its own.  
