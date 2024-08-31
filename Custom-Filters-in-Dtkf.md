@@ -275,22 +275,20 @@ PriceVbucks==null && Description==null
 
 ## Styles
 
-From version 0.1.4, full support for style-ownership-based filtering is available, but due to the dynamic nature of data doing it fool-proof can be a bit complicated. 
-
-Keep in mind that the following section applies only to unlockable styles.
+From version 0.1.4, full support for style-ownership-based filtering is available, but due to the dynamic nature of data, doing it fool-proof can be a bit complicated. Keep in mind that the following section applies only to unlockable styles.
 
 ### OwnedStyles property
 
-This property behaves like a normal list of string, but not really, because it holds 3 distinct values for each style.
+This property behaves like a normal list of string, but it holds 3 distinct values for each style.
 - Style name
 - Style fortnite ID
 - VariantChannel:VariantNameTag
 
 Name is probably the most user friendly, but also the most error prone. Some styles do not have a name defined (e.g. all vehicle colors) and the format can be quite diverse. Unless you are 100% sure what the style is actually called in the game files, I recommend using the `ContainsContains` operator (`{{`).
 
-Fortnite ID must be written without the "CosmeticVariantToken:" prefix, otherwise it is a solid choice. You can get it from game files or let me do the work and find it in the app folder in the `<ApplicationFolder>/data/builtin/bundled_styles.json` file.
+Fortnite ID must be written without the "CosmeticVariantToken:" prefix, but otherwise it is a solid choice. You can get it from game files or let me do the work and find it in the app folder in the `<ApplicationFolder>/data/builtin/bundled_styles.json` file.
 
-VariantChannel:VariantNameTag is also a really solid choice and also can be find it the mentioned folder. VariantChannel represents a group of some mutually exclusive style options and `variant_name` is the specific option. Let me illustrate on the [MEGALO DON](https://fortnite.gg/cosmetics?id=12401) outfit:
+VariantChannel:VariantNameTag is also a really solid choice and also can be find it the aforementioned folder. VariantChannel represents a group of some mutually exclusive style options and VariantNameTag is the specific option. Let me illustrate on the [MEGALO DON](https://fortnite.gg/cosmetics?id=12401) outfit:
 ```
 Progressive:   // Style (VariantChannel)
 Stage1         // MEGALO DON (VariantNameTag)
@@ -301,10 +299,12 @@ Mat1           // MEGALO DON
 Mat2           // OASIS MEGALO DON
 
 Emissive:      // Super level
+               //
 Emissive2      // COLD FUSION MEGALO DON
 Emissive3      // NEON HAZARD MEGALO DON
 Emissive4      // DIGITAL GHOST MEGALO DON
 ```
+As you can see, the default style can still be listed as unlockable, even though it is impossible to not have it due to MEGALO DON being a level 100 BP outfit.
 
 The string should have "VariantChannel:VariantNameTag" format without the common prefix, like these examples:
 ```
@@ -334,7 +334,23 @@ Type==Outfit && Name=="Drift" && OwnedStylesRaw{"Progressive:Stage5"
 Type==Outfit && Name=="Drift"
 ```
 
+```
+# All car related items with gold style.
+###Remark=Gold style
+OwnedStyles{"Vehicle.Painted:Vehicle.Painted.Gold"
+```
 
+```
+# Purple skull trooper
+###Remark=VERY RARE!!!!
+OwnedStyles{"VTID_052_Skull_Trooper_RedFlames"
+```
+
+```
+# Cosmetics which have styles with Stage 5 in name (except Blackheart, he has more)
+###Remark=Max stage
+OwnedStyles{{"Stage 5" && OwnedStyles!{{"Blackheart"
+```
 
 ## Multi-apply
 Writing each condition separately can be cumbersome. You can use multi-apply syntax sugar for an easier time.  
@@ -419,7 +435,7 @@ Tags{Styles && Season*{["c3", "c4"]  # Switch and top; having styles condition i
 ||
 Name{"Slurp" && Source==Shop         # Switch, Slurp in name condition is much more specific than being from the shop
 ||
-Name=="Black Night"                  # Bottom, succeeds only on ONE skin
+Name=="Black Knight"                  # Bottom, succeeds only on ONE skin
 ```
 
 If your filter is somehow still slow, you should also consider:
