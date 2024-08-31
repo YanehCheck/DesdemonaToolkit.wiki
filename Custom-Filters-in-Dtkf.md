@@ -32,8 +32,9 @@ The only exception are headers, which are denoted by three consecutive `#` chara
 From version 0.1.4, clause headers are also supported. They are syntactically identical, but appear before a clause (specifically after logical OR (`||`) operator or normal headers).
 |Name|Value|Default|Note|
 |----|------|-------|-----------|
-|Remark|Anything||Adds text to items captured by this clause. Useful for signifying styles.|
+|Remark<sup id="fnremarkB">[[1]](#fnremark)|Anything||Adds text to items captured by this clause. Useful for signifying styles or item sources in image export.|
 
+<b id="fnremark">[1]</b>: Remark also support property interpolation for all properties with the exception of style or list properties. Properties to be interpolated are signified by braces - "This was seen long ago: {LastSeen}". Invalid properties are left as is and null values result in the whole remark being empty so make sure to check for them if you are doing something complex. [↩](#fnremarkB)
 ## Conditions
 
 The simplest working filter can be just one condition in the following form. Possible values and constraint are discussed below.  
@@ -158,12 +159,13 @@ The following item properties are supported. [See this JSON for example of value
 |Release|Date||
 |LastSeen|Date||
 |Styles|string[]|This is ONLY a list of all style names!|
-|OwnedStylesRaw|string[]|Owned styles in channel:name format. See [Styles](#Styles).|
+|OwnedStylesRaw|string[]|See [Styles](#Styles).|
+|OwnedStyles|string[]|See [Styles](#Styles).|
 |Tags|ItemTag[]||
 
 Only values of same type may be used with properties. If property is an array `Type[]` it supports values of `Type` and also `Int` values for count operators. 
 
-Please be aware of confusion around array properties and [Multi-apply](#Multi-apply) discussed below. They are unrelated concepts. Only thing that property being an array property changes is the defined operations, multi-apply still works identically as with normal properties.
+Please be aware of confusion around list properties and [Multi-apply](#Multi-apply) discussed below. They are unrelated concepts. Only thing that property being a list property changes is the defined operations, multi-apply still works identically as with normal properties.
 
 ## Operations
 Operations are defined per property type. For example `Tags` property only supports operators defined for `ItemTag[]` type.
@@ -252,6 +254,14 @@ Operations are defined per property type. For example `Tags` property only suppo
 <tr><td style="text-align: center;">?<=</td><td>Number of elements less than or equal</td></tr>
 </table>
 </details>
+<details>
+<summary>string[]</summary>
+<br>
+<table>
+<tr><td style="text-align: center;">{{</td><td>Contains a string containing a value</td></tr>
+<tr><td style="text-align: center;">!{{</td><td>Not contains a string containing a value</td></tr>
+</table>
+</details>
 
 ## Null
 
@@ -265,28 +275,25 @@ PriceVbucks==null && Description==null
 
 ## Styles
 
-From version 0.1.4, full support for styles is available, although the current implementation is a bit more technical.
+From version 0.1.4, full support for style-ownership-based filtering is available, but due to the dynamic nature of data doing it fool-proof can be a bit complicated. 
 
-Users are able to check for styles by using the `OwnedStylesRaw` property. This is especially useful with the `Remark` clause header, which adds text to output (e.g. image export). The property in most cases contains only styles that are locked at some point in the must be unlocked, but that's always not the case.
+Keep in mind that the following section applies only to unlockable styles.
 
+### OwnedStyles property
+
+This property behaves like a normal list of string, but not really, because it holds 3 distinct values for each style.
+- Style name
+- Style fortnite ID
+- VariantChannel:VariantNameTag
+
+Name is probably the most user friendly, but also the most error prone. Some styles do not have a name defined (e.g. all vehicle colors) and the format can be quite diverse. Unless you are 100% sure what the style is actually called in the game files, I recommend using the `ContainsContains` operator (`{{`).
+
+Fortnite ID must be written without the "CosmeticVariantToken:" prefix, otherwise it is a solid choice. You can get it from game files or let me do the work and find it in the app folder in the `<ApplicationFolder>/data/builtin/bundled_styles.json` file.
+
+VariantChannel:VariantNameTag is also a really solid choice and also can be find it the mentioned folder. VariantChannel represents a group of some mutually exclusive style options and `variant_name` is the specific option. Let me illustrate on the [MEGALO DON](https://fortnite.gg/cosmetics?id=12401) outfit:
 ```
-# Drift with max stage style.
-###Remark=Maxed
-Type==Outfit && Name=="Drift" && OwnedStylesRaw{"Progressive:Stage5"
-
-|| # You can also add clause which captures the same item, this time without styles and remark
-Type==Outfit && Name=="Drift"
-```
-
-The style value is in format of `variant_channel:variant_name`. Currently only way to get these is from the game files, Epic Games API or some light trial and error. To give a very light overview:
-
-`variant_channel` represents a group of some mutually exclusive style options. `variant_name` is the specific option. 
-
-Here is a illustration on the outfit [MEGALO DON](https://fortnite.gg/cosmetics?id=12401):
-```
-
-Progressive:   // Style
-Stage1         // MEGALO DON
+Progressive:   // Style (VariantChannel)
+Stage1         // MEGALO DON (VariantNameTag)
 Stage2         // NITRO FUSION MEGALO DON
 
 Material:      // Color
@@ -299,21 +306,35 @@ Emissive3      // NEON HAZARD MEGALO DON
 Emissive4      // DIGITAL GHOST MEGALO DON
 ```
 
-Here are some common pairs, the first five should cover most of the interesting stuff. The descriptions are the general rules, but it wouldn't be Epic Games if it wasn't all over the place anyway.
+The string should have "VariantChannel:VariantNameTag" format without the common prefix, like these examples:
+```
+- Progressive:Stage4
+- Material:Mat1
+- Parts:Stage1
+- Emissive:Emmissive3 
+- Vehicle.Painted:Vehicle.Painted.Cobalt
+```
 
-- Progressive:Stage(X) - Normal unlockable styles, early super styles
-- Material:Mat(X) - Normal unlockable styles, newer super styles
-- Parts:Stage(X) - Accessories, some super styles
-- Emissive:Emmissive(X) - Lights, some super styles
-- Particle:Particle(X) - Particles, some super styles
-- Vehicle.Painted:Vehicle.Painted.(NameOfTheColorOrNone) - Color for most car stuff
-- Vehicle.Tier:Vehicle.Tier.Tier(X) - Styles for cars
-- Corruption:Mat(X)
-- Hair:Color.(XXX)
-- Pattern:Mat(X)
-- JerseyColor:Color.(XXX)
-- ClothingColor:Color.(XXX)
-- Numeric:Color.(XXX)
+Keep in mind that unlike Fortnite ID these are not unique to the specific style and many cosmetics use the specific pairs.
+
+### OwnedStylesRaw property
+
+This property is really similar to the `OwnedStyles` property, but only has the VariantChannel:VariantNameTag value. What makes it valuable is the fact that it does not depend on users downloaded style data and is therefore the recommended way to check for styles!
+
+If user has no style data downloaded, this property will still be populated because the information is provided by the Epic Games API itself.
+
+### Usage examples
+
+```
+# Drift with max stage style.
+###Remark=Maxed
+Type==Outfit && Name=="Drift" && OwnedStylesRaw{"Progressive:Stage5"
+
+|| # You can also add clause which captures the same item, this time without styles and remark
+Type==Outfit && Name=="Drift"
+```
+
+
 
 ## Multi-apply
 Writing each condition separately can be cumbersome. You can use multi-apply syntax sugar for an easier time.  
