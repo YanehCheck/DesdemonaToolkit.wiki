@@ -27,9 +27,9 @@ The only exception are headers, which are denoted by three consecutive `#` chara
 |Description|Anything|||
 |Author|Anything|Unknown||
 |Optimization|0,1,2|0|Level of optimizations done by the interpreter. 0 => None. 1 => Reordering 2 => Advanced.|
-|Strict|true,false|true|See relaxed mode section below|
+|Strict|true,false|false|See relaxed mode section below|
 
-From version 0.1.4, clause headers are also supported. They are syntactically identical, but appear before a clause (specifically after logical OR (`||`) operator or normal headers).
+From version 0.2.0, clause headers are also supported. They are syntactically identical, but appear before a clause (specifically after logical OR (`||`) operator or normal headers).
 |Name|Value|Default|Note|
 |----|------|-------|-----------|
 |Remark<sup id="fnremarkB">[[1]](#fnremark)|Anything||Adds text to items captured by this clause. Useful for signifying styles or item sources in image export.|
@@ -275,7 +275,7 @@ PriceVbucks==null && Description==null
 
 ## Styles
 
-From version 0.1.4, full support for style-ownership-based filtering is available, but due to the dynamic nature of data, doing it fool-proof can be a bit complicated. Keep in mind that the following section applies only to unlockable styles.
+From version 0.2.0, full support for style-ownership-based filtering is available, but due to the dynamic nature of data, doing it fool-proof can be a bit complicated. Keep in mind that the following section applies only to unlockable styles.
 
 ### OwnedStyles property
 
@@ -443,11 +443,13 @@ If your filter is somehow still slow, you should also consider:
 - Not only the number of total items in short-circuit, but how likely are people to have the specific item.
 
 ## Relaxed mode
-Setting header `Strict` to `false` will allow relaxed mode parsing, which tries to fix common mistakes in the filter on its own.  
-**Please note that backwards compatibility of this mode is not guaranteed!**  
+Setting header `Strict` to `false` (default from 0.2.0) will allow relaxed mode parsing, which tries to fix common mistakes in the filter on its own. 
+I recommend to keep this on, as some early decisions led to DTKF language being too verbose with no benefit. 
+
 - `=` is equal to `==`  
 - Allows trailing `,` in lists
 - Implied `*` multi-apply operator
+- `||` operator can be omitted
 
 ## Notes
 - If your filter is picking up some unexpected items, try to further restrict some clauses. For example, Fortnite.GG sometimes lists new items as released in Season 1. You can fix this issue by restricting the release date to `Release<2018-01-01`.
